@@ -1,5 +1,48 @@
 # Smoke Out (Unified Frontend + Backend)
 
+통합 프로젝트 **Smoke Out** 구성:
+
+* `backend/` — Node.js (Express) + PostgreSQL + AI Exercise Recommendation (`운동추천`)
+* `frontend/` — 모든 화면이 Backend API와 완벽하게 연결된 Flutter App (Web / Mobile / Desktop)
+
+## 1. Database & Backend 실행
+
+```bash
+cd backend
+docker compose up -d
+npm install
+npm run dev
+
+```
+
+Backend는 기본적으로 `http://localhost:3000`에서 실행됩니다 (PostgreSQL 포트 `5433`).
+기본 테스트 계정: `test@gmail.com` / `123456` (`node --env-file=.env test_db.js`로 재생성 가능).
+
+## 2. Frontend (Flutter) 실행
+
+```bash
+cd frontend
+flutter pub get
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:3000
+
+```
+
+> 참고: Android Emulator에서 실행할 경우, `API_BASE_URL`을 `[http://10.0.2.2:3000](http://10.0.2.2:3000)`으로 변경하세요.
+
+## 3. Frontend ↔ Backend 연동 기능
+
+| Frontend 화면 | Backend API | 기능 |
+| --- | --- | --- |
+| **Login / Signup** (`login.dart`) | `POST /api/auth/login`, `POST /api/auth/signup` | 로그인, 신규 회원가입, `x-user-id` 세션 저장 |
+| **Home** (`home.dart`, `home_smoke_sataus.dart`) | `GET /api/me/summary`, `POST /api/points/claim-milestones`, `POST /api/smoke-logs` | 금연 일수, 피한 담배 개비 수, 절약 금액, 등급, 오늘의 걸음 수/칼로리 표시, 마일스톤 보상 수령, 흡연 기록 |
+| **운동추천 (Workout Reco)** (`exercise.dart`, `exercise_dialog.dart`, `exercise_detail.dart`) | `POST /api/recommendations`, `GET /api/exercises`, `POST /api/exercise-logs`, `POST /api/health/records` | 증상, 흡연 욕구 수준(0–10), 시간, 장소, 기구, 체력 및 건강 유의사항에 따른 AI 운동 추천; 우선 추천 운동 + 대체 운동 3개 표시; 운동 완료 기록 + 운동 후 흡연 욕구 기록 + 자동 인증 및 포인트 적립 |
+| **Ranking** (`ranking.dart`) | `GET /api/rankings?period=weekly|total`, `POST /api/points/claim-milestones` | 주간 / 전체 랭킹, Top 3 시상대, 내 위치 하이라이트, 포인트 보상 수령 |
+| **MY & Profile** (`my.dart`) | `GET /api/me/summary`, `PUT /api/profile` | 개인 통계, 닉네임, 이메일, 하루 흡연량, 담뱃값, 체력 수준 및 건강 유의사항 업데이트 (`운동추천` 안전 필터와 직접 연동) |
+| **Settings** (`setting.dart`) | `GET/PUT /api/settings/notifications`, `POST /api/points/claim-milestones` | 3가지 알림 스위치 동기화, 포인트 조회/수령, 프로필 수정 열기, 로그아웃 |
+=========================================
+
+# Smoke Out (Unified Frontend + Backend)
+
 Dự án hợp nhất **Smoke Out** gồm:
 - `backend/` — Node.js (Express) + PostgreSQL + AI Exercise Recommendation (`운동추천`)
 - `frontend/` — Flutter App (Web / Mobile / Desktop) đã kết nối đầy đủ mọi màn hình với Backend API
