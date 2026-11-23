@@ -300,7 +300,8 @@ class AppSession extends ChangeNotifier {
 
   static const String _configuredBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://192.168.0.162:3000',
+    //defaultValue: 'http://192.168.0.162:3000', //run on Mac
+    defaultValue: 'http://35.223.122.189:3000', //run on cloud
   );
   static const String _devUserId = String.fromEnvironment(
     'API_USER_ID',
