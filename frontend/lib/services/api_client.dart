@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -260,6 +261,22 @@ class MilestoneClaimResult {
   });
 }
 
+class PasswordResetRequestResult {
+  final String email;
+  final int expiresInSeconds;
+  final String deliveryMode;
+  final String? devCode;
+  final String message;
+
+  const PasswordResetRequestResult({
+    required this.email,
+    required this.expiresInSeconds,
+    required this.deliveryMode,
+    required this.message,
+    this.devCode,
+  });
+}
+
 int _toInt(dynamic v, {int fallback = 0}) {
   if (v is num) return v.toInt();
   return int.tryParse(v?.toString() ?? '') ?? fallback;
@@ -283,7 +300,7 @@ class AppSession extends ChangeNotifier {
 
   static const String _configuredBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://localhost:3000',
+    defaultValue: 'http://192.168.0.162:3000',
   );
   static const String _devUserId = String.fromEnvironment(
     'API_USER_ID',
@@ -293,10 +310,37 @@ class AppSession extends ChangeNotifier {
   static String get baseUrl =>
       _configuredBaseUrl.replaceFirst(RegExp(r'/$'), '');
 
+  static const String _prefUserIdKey = 'smokeout_logged_in_user_id';
+
   int? _userId;
   UserSummary? _summary;
   bool _loadingSummary = false;
   String? _lastError;
+
+  Future<void> restoreSession() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedId = prefs.getInt(_prefUserIdKey);
+      if (savedId != null && savedId > 0) {
+        _userId = savedId;
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveUserId(int id) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_prefUserIdKey, id);
+    } catch (_) {}
+  }
+
+  Future<void> _clearSavedUserId() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_prefUserIdKey);
+    } catch (_) {}
+  }
 
   int? get userId {
     if (_userId != null) return _userId;
@@ -342,6 +386,7 @@ class AppSession extends ChangeNotifier {
       throw const ApiException('로그인 응답에 사용자 ID가 없습니다.');
     }
     _userId = id;
+    await _saveUserId(id);
     notifyListeners();
     return refreshSummary();
   }
@@ -375,6 +420,7 @@ class AppSession extends ChangeNotifier {
       throw const ApiException('회원가입 응답에 사용자 ID가 없습니다.');
     }
     _userId = id;
+    await _saveUserId(id);
     notifyListeners();
     return refreshSummary();
   }
@@ -383,7 +429,60 @@ class AppSession extends ChangeNotifier {
     _userId = null;
     _summary = null;
     _lastError = null;
+    _clearSavedUserId();
     notifyListeners();
+  }
+
+  Future<PasswordResetRequestResult> requestPasswordReset({
+    required String email,
+  }) async {
+    final body = await _postJson(
+      '/api/auth/password-reset/request',
+      headers: publicHeaders,
+      payload: {'email': email.trim()},
+      actionName: '인증 코드 발송',
+    );
+    final data = Map<String, dynamic>.from(body['data'] ?? {});
+    return PasswordResetRequestResult(
+      email: (data['email'] ?? email.trim()).toString(),
+      expiresInSeconds: _toInt(data['expiresInSeconds'], fallback: 600),
+      deliveryMode: (data['deliveryMode'] ?? 'smtp').toString(),
+      devCode: data['devCode']?.toString(),
+      message: (body['message'] ?? '인증 코드가 이메일로 발송되었습니다.').toString(),
+    );
+  }
+
+  Future<void> verifyPasswordResetCode({
+    required String email,
+    required String code,
+  }) async {
+    await _postJson(
+      '/api/auth/password-reset/verify',
+      headers: publicHeaders,
+      payload: {
+        'email': email.trim(),
+        'code': code.trim(),
+      },
+      actionName: '인증 코드 확인',
+    );
+  }
+
+  Future<String> confirmPasswordReset({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    final body = await _postJson(
+      '/api/auth/password-reset/confirm',
+      headers: publicHeaders,
+      payload: {
+        'email': email.trim(),
+        'code': code.trim(),
+        'newPassword': newPassword,
+      },
+      actionName: '비밀번호 변경',
+    );
+    return (body['message'] ?? '비밀번호가 성공적으로 변경되었습니다.').toString();
   }
 
   Future<UserSummary> refreshSummary() async {
@@ -624,6 +723,35 @@ class AppSession extends ChangeNotifier {
     if (category == '걷기' || category == 'WALKING') return minutes * 100;
     if (category == '유산소' || category == 'CARDIO') return minutes * 130;
     return 0;
+  }
+
+  Future<void> syncDailySteps({
+    required String provider,
+    required String externalId,
+    required DateTime startedAt,
+    required DateTime endedAt,
+    required int steps,
+  }) async {
+    await _postJson(
+      '/api/health/records',
+      headers: authHeaders,
+      payload: {
+        'provider': provider,
+        'records': [
+          {
+            'externalId': externalId,
+            'activityType': 'WALKING',
+            'startedAt': startedAt.toIso8601String(),
+            'endedAt': endedAt.toIso8601String(),
+            'steps': steps,
+          },
+        ],
+      },
+      actionName: '걸음 수 동기화',
+    );
+    try {
+      await refreshSummary();
+    } catch (_) {}
   }
 
   Future<dynamic> _getJson(

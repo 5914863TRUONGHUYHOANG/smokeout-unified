@@ -291,7 +291,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                             const SizedBox(height: 16),
 
                             // 장소 + 기구 여부
-                            Row(
+                            /*Row(
                               children: [
                                 const Text(
                                   '장소',
@@ -321,10 +321,10 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                                 ),
                               ],
                             ),
-
+                          *
                             const SizedBox(height: 10),
-
-                            Row(
+                          */
+                            /*Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 const Text(
@@ -345,7 +345,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                             ),
 
                             const SizedBox(height: 18),
-
+                          */
                             // 운동 추천 버튼
                             SizedBox(
                               height: 50,

@@ -16,7 +16,7 @@ export async function chat({ messages, tools }) {
   // 1. BAZE API Gateway / OpenAI-compatible endpoint
   if (bazeKey || baseUrl || (llmKey && !geminiKey)) {
     const finalBaseUrl = (baseUrl || 'https://api.baze.co/v1/gateway').replace(/\/+$/, '');
-    const model = process.env.LLM_MODEL || (bazeKey ? 'gpt-5.6-terra' : 'gemini-3.8-flash');
+    const model = process.env.LLM_MODEL || (bazeKey ? 'gemini-3.5-flash-lite' : 'gpt-5.4-nano');
     const authKey = bazeKey || llmKey || geminiKey;
 
     const body = {
@@ -69,7 +69,7 @@ export async function chat({ messages, tools }) {
     }
 
     if (!contents.length) {
-      contents.push({ role: 'user', parts: [{ text: 'Xin chào' }] });
+      contents.push({ role: 'user', parts: [{ text: '안녕하세요' }] });
     }
 
     const payload = {

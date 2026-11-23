@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'forgot_password.dart';
 import 'services/api_client.dart';
 
 /* ============================================================
@@ -191,23 +192,34 @@ class _LoginScreenState extends State<LoginScreen> {
                               Align(
                                 alignment: Alignment.centerRight,
                                 child: TextButton(
-                                  onPressed: () => showDialog<void>(
-                                    context: context,
-                                    builder: (ctx) => AlertDialog(
-                                      backgroundColor: card,
-                                      title: const Text('비밀번호 찾기'),
-                                      content: const Text(
-                                        '가입하신 이메일로 비밀번호 재설정이 필요하신 경우 '
-                                        '관리자에게 문의하거나 새 계정으로 가입해 주세요.',
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () => Navigator.pop(ctx),
-                                          child: const Text('확인'),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                                  onPressed: _isLoading
+                                      ? null
+                                      : () async {
+                                          final result = await Navigator.push<
+                                              Map<String, String>>(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  ForgotPasswordScreen(
+                                                initialEmail:
+                                                    _email.text.trim(),
+                                              ),
+                                            ),
+                                          );
+                                          if (!mounted || result == null) {
+                                            return;
+                                          }
+                                          final resetEmail =
+                                              result['email'] ?? '';
+                                          if (resetEmail.isNotEmpty) {
+                                            _email.text = resetEmail;
+                                          }
+                                          _password.clear();
+                                          _message(
+                                            result['message'] ??
+                                                '비밀번호가 변경되었습니다. 새 비밀번호로 로그인해 주세요.',
+                                          );
+                                        },
                                   child: const Text(
                                     '비밀번호 찾기',
                                     style: TextStyle(

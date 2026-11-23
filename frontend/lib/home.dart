@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'home_smoke_sataus.dart';
 import 'services/api_client.dart';
+import 'services/health_sync_service.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -26,14 +29,20 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: AppSession.instance,
+      listenable: Listenable.merge([
+        AppSession.instance,
+        HealthSyncService.instance,
+      ]),
       builder: (context, _) {
         final summary = AppSession.instance.summary;
         final smokeDays = summary?.smoking.smokeFreeDays ?? 0;
         final cigsAvoided = summary?.smoking.cigarettesAvoided ?? 0;
         final savedMoney = summary?.smoking.savedMoney ?? 0;
         final currentRank = summary?.points.currentRank ?? 1;
-        final todaySteps = summary?.activity.todaySteps ?? 0;
+        final todaySteps = math.max(
+          summary?.activity.todaySteps ?? 0,
+          HealthSyncService.instance.liveSteps,
+        );
         final todayCalories = summary?.activity.todayCalories ?? 0;
         final todayMinutes = summary?.activity.todayExerciseMinutes ?? 0;
 
@@ -86,7 +95,10 @@ class HomeScreen extends StatelessWidget {
           ),
           body: RefreshIndicator(
             color: green,
-            onRefresh: () => AppSession.instance.refreshSummary(),
+            onRefresh: () async {
+              await HealthSyncService.instance.syncTodaySteps();
+              await AppSession.instance.refreshSummary();
+            },
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               child: Column(

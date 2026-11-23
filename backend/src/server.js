@@ -2,13 +2,20 @@ import express from 'express';
 import cors from 'cors';
 import { z } from 'zod';
 import { pool, tx } from './db.js';
-import { registerUser, loginUser } from './auth.js';
+import {
+  registerUser,
+  loginUser,
+  ensurePasswordResetTable,
+  requestPasswordReset,
+  verifyPasswordResetCode,
+  confirmPasswordReset,
+} from './auth.js';
 import { createExerciseLog } from './exerciseLogs.js';
 import { ingestRecords } from './health.js';
 import { syncFitbit } from './fitbit.js';
 import { recommend } from './reco/service.js';
 import { SYMPTOMS } from './reco/ranking.js';
-import { coachChat, coachHistory } from './coach/service.js';
+//import { coachChat, coachHistory } from './coach/service.js'; 다음 학기 개발할 기능
 import { claimMilestones, pointSummary } from './points/service.js';
 import { startNotificationScheduler } from './notifications.js';
 import {
@@ -31,6 +38,9 @@ const PUBLIC_API_PATHS = new Set([
   '/auth/login',
   '/auth/signup',
   '/auth/register',
+  '/auth/password-reset/request',
+  '/auth/password-reset/verify',
+  '/auth/password-reset/confirm',
 ]);
 
 app.use('/api', async (req, res, next) => {
@@ -98,6 +108,24 @@ const handleLogin = wrap(async (req, res) => {
 
 app.post(['/api/signup', '/api/register', '/api/auth/signup', '/api/auth/register'], handleSignup);
 app.post(['/api/login', '/api/auth/login'], handleLogin);
+app.post(
+  '/api/auth/password-reset/request',
+  wrap(async (req, res) => {
+    res.json(await requestPasswordReset(req.body));
+  }),
+);
+app.post(
+  '/api/auth/password-reset/verify',
+  wrap(async (req, res) => {
+    res.json(await verifyPasswordResetCode(req.body));
+  }),
+);
+app.post(
+  '/api/auth/password-reset/confirm',
+  wrap(async (req, res) => {
+    res.json(await confirmPasswordReset(req.body));
+  }),
+);
 
 app.get('/api/exercises', wrap(async (_req, res) => {
   const { rows } = await pool.query('SELECT * FROM exercises WHERE is_active ORDER BY exercise_id');
@@ -306,8 +334,8 @@ app.use((error, _req, res, _next) => {
   });
 });
 
-ensureUserSettingsTable()
-  .catch((err) => console.error('[DB init user_settings error]:', err))
+Promise.all([ensureUserSettingsTable(), ensurePasswordResetTable()])
+  .catch((err) => console.error('[DB init tables error]:', err))
   .finally(() => {
     app.listen(process.env.PORT ?? 3000, () => {
       console.log(`API on :${process.env.PORT ?? 3000}`);

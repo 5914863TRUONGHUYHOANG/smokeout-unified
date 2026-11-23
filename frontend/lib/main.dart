@@ -6,9 +6,12 @@ import 'exercise.dart' show ExerciseScreen;
 import 'my.dart' show MyScreen;
 import 'ranking.dart' show RankingScreen;
 import 'services/api_client.dart';
+import 'services/health_sync_service.dart';
 
 // 앱의 진입점은 main.dart 한 곳에서 관리합니다.
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppSession.instance.restoreSession();
   runApp(const MyApp());
 }
 
@@ -61,6 +64,9 @@ class _MainScreenState extends State<MainScreen> {
     ];
     if (AppSession.instance.isLoggedIn && AppSession.instance.summary == null) {
       AppSession.instance.refreshSummary().then((_) {}, onError: (_) {});
+    }
+    if (AppSession.instance.isLoggedIn) {
+      HealthSyncService.instance.startRealtimeTracking();
     }
   }
 
