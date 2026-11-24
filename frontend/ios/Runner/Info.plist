@@ -36,7 +36,7 @@
 	<key>NSMotionUsageDescription</key>
 	<string>Smoke Out cần quyền cảm biến chuyển động để đếm số bước chân theo thời gian thực.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Smoke Out cần quyền đọc số bước chân từ Apple Health để đồng bộ hoạt động hằng ngày của bạn.</string>
+	<string>Smoke Out cần quyền đọc số bước chân và lượng calo tiêu thụ (kcal) từ Apple Health để đồng bộ hoạt động hằng ngày của bạn.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Smoke Out cần quyền cập nhật dữ liệu sức khỏe nếu bạn lưu hoạt động luyện tập.</string>
 	<key>NSMotionUsageDescription</key>

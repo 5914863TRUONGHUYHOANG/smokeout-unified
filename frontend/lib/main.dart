@@ -7,10 +7,12 @@ import 'my.dart' show MyScreen;
 import 'ranking.dart' show RankingScreen;
 import 'services/api_client.dart';
 import 'services/health_sync_service.dart';
+import 'services/notification_service.dart';
 
 // 앱의 진입점은 main.dart 한 곳에서 관리합니다.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await NotificationService.instance.init();
   await AppSession.instance.restoreSession();
   runApp(const MyApp());
 }
@@ -63,7 +65,18 @@ class _MainScreenState extends State<MainScreen> {
       const MyScreen(),
     ];
     if (AppSession.instance.isLoggedIn && AppSession.instance.summary == null) {
-      AppSession.instance.refreshSummary().then((_) {}, onError: (_) {});
+      AppSession.instance.refreshSummary().then((summary) {
+        NotificationService.instance.syncFromSettings(
+          summary.notifications,
+          requestPermissionIfNeeded: true,
+        );
+      }, onError: (_) {});
+    } else if (AppSession.instance.isLoggedIn &&
+        AppSession.instance.summary != null) {
+      NotificationService.instance.syncFromSettings(
+        AppSession.instance.summary!.notifications,
+        requestPermissionIfNeeded: true,
+      );
     }
     if (AppSession.instance.isLoggedIn) {
       HealthSyncService.instance.startRealtimeTracking();

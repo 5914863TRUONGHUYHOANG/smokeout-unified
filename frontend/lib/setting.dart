@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'my.dart' show ProfileScreen;
 import 'services/api_client.dart';
+import 'services/notification_service.dart';
 
 // -------------------------------------------------------------
 // 설정 화면 (Settings Screen) - 백엔드 연동
@@ -37,6 +38,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _updatingToggle = true);
     try {
       await AppSession.instance.updateNotificationSettings(next);
+      await NotificationService.instance.syncFromSettings(
+        next,
+        requestPermissionIfNeeded: true,
+      );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -227,17 +232,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 24),
 
                   // 알림 설정 섹션
-                  const Row(
+                  Row(
                     children: [
-                      Icon(Icons.notifications,
+                      const Icon(Icons.notifications,
                           color: Color(0xFF3B5323), size: 20),
-                      SizedBox(width: 8),
-                      Text(
+                      const SizedBox(width: 8),
+                      const Text(
                         '알림 설정',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF3B5323),
+                        ),
+                      ),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: () async {
+                          final ok = await NotificationService.instance
+                              .showTestNotification();
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                ok
+                                    ? '테스트 알림을 보냈어요!'
+                                    : '알림 권한을 허용해 주세요.',
+                              ),
+                              backgroundColor: ok
+                                  ? const Color(0xFF3B5323)
+                                  : Colors.redAccent,
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.notifications_none,
+                            size: 16, color: Color(0xFF556B2F)),
+                        label: const Text(
+                          '알림 테스트',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF556B2F),
+                          ),
                         ),
                       ),
                     ],

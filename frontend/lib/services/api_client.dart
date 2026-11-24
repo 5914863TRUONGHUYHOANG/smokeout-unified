@@ -732,6 +732,7 @@ class AppSession extends ChangeNotifier {
     required DateTime startedAt,
     required DateTime endedAt,
     required int steps,
+    int? calories,
   }) async {
     await _postJson(
       '/api/health/records',
@@ -745,10 +746,11 @@ class AppSession extends ChangeNotifier {
             'startedAt': startedAt.toIso8601String(),
             'endedAt': endedAt.toIso8601String(),
             'steps': steps,
+            if (calories != null) 'calories': calories,
           },
         ],
       },
-      actionName: '걸음 수 동기화',
+      actionName: '활동량 동기화',
     );
     try {
       await refreshSummary();

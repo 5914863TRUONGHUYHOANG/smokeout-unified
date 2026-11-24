@@ -43,7 +43,10 @@ class HomeScreen extends StatelessWidget {
           summary?.activity.todaySteps ?? 0,
           HealthSyncService.instance.liveSteps,
         );
-        final todayCalories = summary?.activity.todayCalories ?? 0;
+        final todayCalories = math.max(
+          summary?.activity.todayCalories ?? 0,
+          HealthSyncService.instance.liveCalories,
+        );
         final todayMinutes = summary?.activity.todayExerciseMinutes ?? 0;
 
         return Scaffold(

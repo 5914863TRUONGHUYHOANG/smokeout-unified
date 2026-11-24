@@ -16,6 +16,7 @@ class HealthSyncService extends ChangeNotifier {
 
   static const _prefDateKey = 'smokeout_steps_date';
   static const _prefTodayStepsKey = 'smokeout_steps_today';
+  static const _prefTodayCaloriesKey = 'smokeout_calories_today';
   static const _prefLastRawKey = 'smokeout_steps_last_raw';
 
   final Health _health = Health();
@@ -23,12 +24,15 @@ class HealthSyncService extends ChangeNotifier {
   Timer? _debounceTimer;
 
   int _liveSteps = 0;
+  int _liveCalories = 0;
   int _lastSyncedSteps = -1;
+  int _lastSyncedCalories = -1;
   bool _started = false;
   bool _isSyncingApi = false;
   bool _isSyncingBackend = false;
 
   int get liveSteps => _liveSteps;
+  int get liveCalories => _liveCalories;
 
   String _todayKey([DateTime? dt]) {
     final now = dt ?? DateTime.now();
@@ -55,14 +59,22 @@ class HealthSyncService extends ChangeNotifier {
       final savedDate = prefs.getString(_prefDateKey);
       final today = _todayKey();
       if (savedDate == today) {
-        final cached = prefs.getInt(_prefTodayStepsKey) ?? 0;
-        if (cached > _liveSteps) {
-          _liveSteps = cached;
-          notifyListeners();
+        final cachedSteps = prefs.getInt(_prefTodayStepsKey) ?? 0;
+        final cachedCalories = prefs.getInt(_prefTodayCaloriesKey) ?? 0;
+        bool changed = false;
+        if (cachedSteps > _liveSteps) {
+          _liveSteps = cachedSteps;
+          changed = true;
         }
+        if (cachedCalories > _liveCalories) {
+          _liveCalories = cachedCalories;
+          changed = true;
+        }
+        if (changed) notifyListeners();
       } else {
         await prefs.setString(_prefDateKey, today);
         await prefs.setInt(_prefTodayStepsKey, 0);
+        await prefs.setInt(_prefTodayCaloriesKey, 0);
         await prefs.remove(_prefLastRawKey);
       }
     } catch (e) {
@@ -104,6 +116,8 @@ class HealthSyncService extends ChangeNotifier {
 
       if (savedDate != today) {
         todaySteps = 0;
+        _liveCalories = 0;
+        await prefs.setInt(_prefTodayCaloriesKey, 0);
         lastRaw = event.steps;
       } else if (lastRaw == null) {
         // Trên iOS, CMPedometer bắt đầu từ 0 khi mở stream nên cộng trực tiếp;
@@ -160,8 +174,14 @@ class HealthSyncService extends ChangeNotifier {
       try {
         await _health.configure();
 
-        final types = [HealthDataType.STEPS];
-        final permissions = [HealthDataAccess.READ];
+        final types = [
+          HealthDataType.STEPS,
+          HealthDataType.ACTIVE_ENERGY_BURNED,
+        ];
+        final permissions = [
+          HealthDataAccess.READ,
+          HealthDataAccess.READ,
+        ];
 
         bool? hasPermission = await _health.hasPermissions(
           types,
@@ -178,16 +198,48 @@ class HealthSyncService extends ChangeNotifier {
         if (hasPermission == true) {
           final now = DateTime.now();
           final startOfDay = DateTime(now.year, now.month, now.day);
-          final healthSteps =
-              await _health.getTotalStepsInInterval(startOfDay, now);
+          final prefs = await SharedPreferences.getInstance();
+          bool changed = false;
 
-          if (healthSteps > _liveSteps) {
-            _liveSteps = healthSteps;
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.setString(_prefDateKey, _todayKey(now));
-            await prefs.setInt(_prefTodayStepsKey, _liveSteps);
-            notifyListeners();
+          try {
+            final healthSteps =
+                await _health.getTotalStepsInInterval(startOfDay, now);
+            if (healthSteps > _liveSteps) {
+              _liveSteps = healthSteps;
+              await prefs.setString(_prefDateKey, _todayKey(now));
+              await prefs.setInt(_prefTodayStepsKey, _liveSteps);
+              changed = true;
+            }
+          } catch (e) {
+            debugPrint('Health steps sync error: $e');
           }
+
+          try {
+            final caloriePoints = await _health.getHealthIntervalDataFromTypes(
+              startDate: startOfDay,
+              endDate: now,
+              types: const [HealthDataType.ACTIVE_ENERGY_BURNED],
+              interval: const Duration(days: 1).inSeconds,
+            );
+            double totalKcal = 0;
+            for (final point in caloriePoints) {
+              final value = point.value;
+              if (value is NumericHealthValue) {
+                totalKcal += value.numericValue.toDouble();
+              }
+            }
+            final healthCalories = totalKcal.round();
+            if (healthCalories > _liveCalories) {
+              _liveCalories = healthCalories;
+              await prefs.setString(_prefDateKey, _todayKey(now));
+              await prefs.setInt(_prefTodayCaloriesKey, _liveCalories);
+              changed = true;
+            }
+          } catch (e) {
+            debugPrint('Health calories sync error: $e');
+          }
+
+          if (changed) notifyListeners();
         }
       } catch (e) {
         debugPrint('Health API sync error (falling back to pedometer): $e');
@@ -202,8 +254,12 @@ class HealthSyncService extends ChangeNotifier {
 
   Future<void> _pushStepsToBackend({bool force = false}) async {
     if (!AppSession.instance.isLoggedIn) return;
-    if (_liveSteps <= 0) return;
-    if (!force && _liveSteps == _lastSyncedSteps) return;
+    if (_liveSteps <= 0 && _liveCalories <= 0) return;
+    if (!force &&
+        _liveSteps == _lastSyncedSteps &&
+        _liveCalories == _lastSyncedCalories) {
+      return;
+    }
     if (_isSyncingBackend) return;
 
     _isSyncingBackend = true;
@@ -220,10 +276,12 @@ class HealthSyncService extends ChangeNotifier {
         startedAt: startOfDay.toUtc(),
         endedAt: now.toUtc(),
         steps: _liveSteps,
+        calories: _liveCalories > 0 ? _liveCalories : null,
       );
       _lastSyncedSteps = _liveSteps;
+      _lastSyncedCalories = _liveCalories;
     } catch (e) {
-      debugPrint('Backend step sync error: $e');
+      debugPrint('Backend health sync error: $e');
     } finally {
       _isSyncingBackend = false;
     }
