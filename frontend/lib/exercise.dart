@@ -132,7 +132,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                             ),
                             const SizedBox(height: 16),
 
-                            // 현재 증상 선택
+                           /* // 현재 증상 선택
                             const Text(
                               '현재 증상',
                               style: TextStyle(
@@ -167,7 +167,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                               }).toList(),
                             ),
                             const SizedBox(height: 16),
-
+*/
                             // 욕구 강도
                             Column(
                               children: [

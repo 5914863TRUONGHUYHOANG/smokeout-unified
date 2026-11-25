@@ -459,7 +459,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               size: 16, color: Colors.grey),
                           onTap: () => _showInfoDialog(
                             '고객센터',
-                            '문의사항이 있으시면 support@smokeout.app 으로 연락해 주세요.',
+                            '문의사항이 있으시면 smokeoutapp@gmail.com 으로 연락해 주세요.',
                           ),
                         ),
                       ],

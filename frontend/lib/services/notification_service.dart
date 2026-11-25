@@ -101,7 +101,12 @@ class NotificationService {
         importance: Importance.high,
         priority: Priority.high,
       ),
-      iOS: DarwinNotificationDetails(),
+      iOS: DarwinNotificationDetails(
+        presentAlert: true,
+        presentBanner: true,
+        presentList: true,
+        presentSound: true,
+      ),
     );
   }
 
@@ -188,7 +193,7 @@ class NotificationService {
   Future<bool> showTestNotification() async {
     if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return false;
     final granted = await requestPermission();
-    if (!granted && Platform.isAndroid) {
+    if (!granted) {
       return false;
     }
 

@@ -39,14 +39,18 @@ class HomeScreen extends StatelessWidget {
         final cigsAvoided = summary?.smoking.cigarettesAvoided ?? 0;
         final savedMoney = summary?.smoking.savedMoney ?? 0;
         final currentRank = summary?.points.currentRank ?? 1;
-        final todaySteps = math.max(
-          summary?.activity.todaySteps ?? 0,
-          HealthSyncService.instance.liveSteps,
-        );
-        final todayCalories = math.max(
-          summary?.activity.todayCalories ?? 0,
-          HealthSyncService.instance.liveCalories,
-        );
+        final todaySteps = HealthSyncService.instance.hasSynced
+            ? HealthSyncService.instance.liveSteps
+            : math.max(
+                summary?.activity.todaySteps ?? 0,
+                HealthSyncService.instance.liveSteps,
+              );
+        final todayCalories = HealthSyncService.instance.hasSynced
+            ? HealthSyncService.instance.liveCalories
+            : math.max(
+                summary?.activity.todayCalories ?? 0,
+                HealthSyncService.instance.liveCalories,
+              );
         final todayMinutes = summary?.activity.todayExerciseMinutes ?? 0;
 
         return Scaffold(
@@ -99,7 +103,9 @@ class HomeScreen extends StatelessWidget {
           body: RefreshIndicator(
             color: green,
             onRefresh: () async {
-              await HealthSyncService.instance.syncTodaySteps();
+              await HealthSyncService.instance.syncTodaySteps(
+                forceBackendSync: true,
+              );
               await AppSession.instance.refreshSummary();
             },
             child: SingleChildScrollView(
