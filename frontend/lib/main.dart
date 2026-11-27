@@ -31,9 +31,10 @@ class MyApp extends StatelessWidget {
         fontFamily: 'sans',
         useMaterial3: true,
       ),
-      initialRoute: AppSession.instance.isLoggedIn ? '/home' : '/',
+      initialRoute: '/splash',
       routes: {
         '/': (context) => const LoginScreen(),
+        '/splash': (context) => const SplashScreen(),
         '/home': (context) => const MainScreen(),
       },
     );
@@ -196,6 +197,47 @@ class _TabItemState extends State<_TabItem> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+
+    Future.delayed(const Duration(seconds: 2), () {
+      if (!mounted) return;
+
+      final nextRoute =
+          AppSession.instance.isLoggedIn ? '/home' : '/';
+
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        nextRoute,
+        (route) => false,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFFEF7EA),
+      body: SizedBox.expand(
+        child: Image.asset(
+          'assets/splash_logo.png',
+          fit: BoxFit.cover,
+          alignment: Alignment.center,
         ),
       ),
     );
