@@ -24,15 +24,17 @@ dev_dependencies:
     sdk: flutter
 
   flutter_lints: ^2.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
 
   assets:
-    - assets/cat_mascot.png
-    - assets/SmokeOut_banner.png
-    - assets/SmokeOut_exercise.png
-    - assets/smoke_free.png
-    - assets/running_cat.png
-    - assets/nosmoking_cat.png
-    - assets/cat.png
+    - assets/
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/SmokeOut_cat.png"
+  adaptive_icon_background: "#FEF7EA"
+  adaptive_icon_foreground: "assets/SmokeOut_cat.png"
