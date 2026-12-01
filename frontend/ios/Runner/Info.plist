@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Flutter Application 1</string>
+	<string>Smoke Out</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>flutter_application_1</string>
+	<string>Smoke Out</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -34,11 +34,11 @@
 		<true/>
 	</dict>
 	<key>NSMotionUsageDescription</key>
-	<string>Smoke Out cần quyền cảm biến chuyển động để đếm số bước chân theo thời gian thực.</string>
+	<string>실시간 걸음 수 측정을 위해 동작 및 피트니스 권한이 필요합니다.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Smoke Out cần quyền đọc số bước chân và lượng calo tiêu thụ (kcal) từ Apple Health để đồng bộ hoạt động hằng ngày của bạn.</string>
+	<string>Smoke Out이 일일 활동을 동기화하기 위해 Apple 건강에서 걸음 수 및 소모 칼로리(kcal) 읽기 권한이 필요합니다</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Smoke Out cần quyền cập nhật dữ liệu sức khỏe nếu bạn lưu hoạt động luyện tập.</string>
+	<string>운동 활동을 저장할 경우 Smoke Out에 건강 데이터 업데이트 권한이 필요합니다</string>
 	<key>NSMotionUsageDescription</key>
 	<string></string>
 	<key>UIApplicationSceneManifest</key>
