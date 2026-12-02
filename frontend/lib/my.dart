@@ -1,4 +1,6 @@
+import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'services/api_client.dart';
 import 'setting.dart' show SettingsScreen;
@@ -6,6 +8,23 @@ import 'setting.dart' show SettingsScreen;
 const Color green = Color(0xFF5E8B45);
 const Color lightGreen = Color(0xFFECF3E5);
 const Color background = Color(0xFFF3F6EB);
+
+class ProfilePhoto {
+  static final ValueNotifier<Uint8List?> image =
+      ValueNotifier<Uint8List?>(null);
+
+  static Future<void> pickImage() async {
+    final picker = ImagePicker();
+
+    final XFile? selectedImage = await picker.pickImage(
+      source: ImageSource.gallery,
+    );
+
+    if (selectedImage != null) {
+      image.value = await selectedImage.readAsBytes();
+    }
+  }
+}
 
 class MyScreen extends StatelessWidget {
   const MyScreen({super.key});
@@ -106,15 +125,23 @@ class MyScreen extends StatelessWidget {
                         },
                         child: Row(
                           children: [
-                            const CircleAvatar(
-                              radius: 34,
-                              backgroundColor: Color(0xFFE5EDD8),
-                              child: Icon(
-                                Icons.person,
-                                size: 46,
-                                color: Color(0xFF7CA065),
-                              ),
-                            ),
+                            ValueListenableBuilder<Uint8List?>(
+  valueListenable: ProfilePhoto.image,
+  builder: (context, photo, child) {
+    return CircleAvatar(
+      radius: 34,
+      backgroundColor: const Color(0xFFE5EDD8),
+      backgroundImage: photo != null ? MemoryImage(photo) : null,
+      child: photo == null
+          ? const Icon(
+              Icons.person,
+              size: 46,
+              color: Color(0xFF7CA065),
+            )
+          : null,
+    );
+  },
+),
                             const SizedBox(width: 16),
                             Expanded(
                               child: Column(
@@ -471,17 +498,48 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Center(
+            Center(
+  child: GestureDetector(
+    onTap: () async {
+      await ProfilePhoto.pickImage();
+    },
+    child: ValueListenableBuilder<Uint8List?>(
+      valueListenable: ProfilePhoto.image,
+      builder: (context, photo, child) {
+        return Stack(
+          children: [
+            CircleAvatar(
+              radius: 52,
+              backgroundColor: const Color(0xFFE5EDD8),
+              backgroundImage:
+                  photo != null ? MemoryImage(photo) : null,
+              child: photo == null
+                  ? const Icon(
+                      Icons.person,
+                      size: 70,
+                      color: Color(0xFF7CA065),
+                    )
+                  : null,
+            ),
+            const Positioned(
+              right: 0,
+              bottom: 0,
               child: CircleAvatar(
-                radius: 52,
-                backgroundColor: Color(0xFFE5EDD8),
+                radius: 17,
+                backgroundColor: green,
                 child: Icon(
-                  Icons.person,
-                  size: 70,
-                  color: Color(0xFF7CA065),
+                  Icons.camera_alt,
+                  color: Colors.white,
+                  size: 18,
                 ),
               ),
             ),
+          ],
+        );
+      },
+    ),
+  ),
+),
             const SizedBox(height: 28),
             _profileField('닉네임', _nicknameCtrl, Icons.person_outline),
             const SizedBox(height: 18),
