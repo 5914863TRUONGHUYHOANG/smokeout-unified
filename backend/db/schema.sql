@@ -96,7 +96,10 @@ CREATE TABLE IF NOT EXISTS health_connections (
 CREATE TABLE IF NOT EXISTS point_logs (
     point_log_id BIGSERIAL PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-    point_type VARCHAR(30) NOT NULL CHECK (point_type IN ('AI_EXERCISE', 'QUIT_MILESTONE')),
+    point_type VARCHAR(30) NOT NULL CHECK (point_type IN (
+        'AI_EXERCISE', 'QUIT_MILESTONE', 'SMOKE_FREE_MILESTONE',
+        'ATTENDANCE', 'ATTENDANCE_MILESTONE', 'DAILY_EXERCISE_GOAL'
+    )),
     points INT NOT NULL CHECK (points > 0),
     reference_key VARCHAR(120) NOT NULL,
     earned_on DATE NOT NULL,
@@ -118,7 +121,7 @@ CREATE INDEX IF NOT EXISTS idx_fcm_device_tokens_user_id ON fcm_device_tokens(us
 CREATE TABLE IF NOT EXISTS notification_outbox (
     notification_id BIGSERIAL PRIMARY KEY,
     user_id TEXT NOT NULL,
-    notification_type VARCHAR(30) NOT NULL CHECK (notification_type IN ('INACTIVITY', 'QUIT_MILESTONE')),
+    notification_type VARCHAR(30) NOT NULL CHECK (notification_type IN ('INACTIVITY', 'QUIT_MILESTONE', 'DAILY_EXERCISE_GOAL')),
     notification_key VARCHAR(100) NOT NULL,
     title VARCHAR(200) NOT NULL,
     body TEXT NOT NULL,

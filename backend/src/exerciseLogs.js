@@ -1,7 +1,8 @@
 import { tx } from './db.js';
 import { verifyExercise } from './verification.js';
-import { awardAiExercise } from './points/service.js';
-import { kstDate } from './points/policy.js';
+import { applyPoints, awardAiExercise, lockUser } from './points/service.js';
+import { dailyExerciseGoalPointsFor, kstDate, POLICY } from './points/policy.js';
+import { buildDailyExerciseGoalNotification } from './notifications.js';
 
 const OVERLAP_Q = `SELECT 1 FROM exercise_logs WHERE user_id=$1 AND exercise_log_id <> COALESCE($4,-1)
   AND started_at IS NOT NULL AND started_at < $3 AND completed_at > $2 LIMIT 1`;
@@ -37,6 +38,42 @@ async function reward(c, log) {
   });
 }
 
+async function awardDailyExerciseGoal(c, log) {
+  const completedDate = kstDate(log.completed_at);
+  await lockUser(c, log.user_id);
+  const { rows: [result] } = await c.query(
+    `SELECT COUNT(*)::int AS completed_count
+     FROM exercise_logs
+     WHERE user_id = $1
+       AND verification_status = 'VERIFIED'
+       AND ((completed_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Seoul')::date = $2::date`,
+    [log.user_id, completedDate],
+  );
+  const { type, points, notificationType } = POLICY.dailyExerciseGoal;
+  const bonusPoints = dailyExerciseGoalPointsFor(result.completed_count);
+  if (bonusPoints === 0) return 0;
+
+  const granted = await applyPoints(c, {
+    userId: log.user_id,
+    type,
+    points: bonusPoints,
+    refId: log.exercise_log_id,
+    key: `EXERCISE_GOAL:${log.user_id}:${completedDate}`,
+    earnedOn: completedDate,
+  });
+  if (!granted) return 0;
+
+  const notification = buildDailyExerciseGoalNotification(completedDate);
+  await c.query(
+    `INSERT INTO notification_outbox
+       (user_id, notification_type, notification_key, title, body)
+     VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (user_id, notification_type, notification_key) DO NOTHING`,
+    [log.user_id, notificationType, notification.key, notification.title, notification.body],
+  );
+  return bonusPoints;
+}
+
 async function apply(c, log, exercise) {
   const verification = await evaluate(c, log, exercise);
   await c.query(
@@ -46,7 +83,10 @@ async function apply(c, log, exercise) {
   const points = verification.status === 'VERIFIED'
     ? await reward(c, log)
     : { granted: 0, reason: verification.status };
-  return { ...verification, points };
+  const dailyGoalBonusGranted = verification.status === 'VERIFIED'
+    ? await awardDailyExerciseGoal(c, log)
+    : 0;
+  return { ...verification, points, dailyGoalBonusGranted };
 }
 
 export function createExerciseLog(userId, body) {

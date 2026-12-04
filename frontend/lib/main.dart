@@ -65,14 +65,7 @@ class _MainScreenState extends State<MainScreen> {
       const RankingScreen(),
       const MyScreen(),
     ];
-    if (AppSession.instance.isLoggedIn && AppSession.instance.summary == null) {
-      AppSession.instance.refreshSummary().then((summary) {
-        NotificationService.instance.syncFromSettings(
-          summary.notifications,
-          requestPermissionIfNeeded: true,
-        );
-      }, onError: (_) {});
-    } else if (AppSession.instance.isLoggedIn &&
+    if (AppSession.instance.isLoggedIn &&
         AppSession.instance.summary != null) {
       NotificationService.instance.syncFromSettings(
         AppSession.instance.summary!.notifications,
@@ -80,14 +73,48 @@ class _MainScreenState extends State<MainScreen> {
       );
     }
     if (AppSession.instance.isLoggedIn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _recordAttendance();
+      });
       HealthSyncService.instance.startRealtimeTracking();
+    }
+  }
+
+  Future<void> _recordAttendance() async {
+    try {
+      final result = await AppSession.instance.recordAttendance();
+      if (!mounted) return;
+      if (result.checkedInToday) {
+        final milestoneMessage = result.milestonePointsGranted > 0
+            ? ', 연속 ${result.streakDays}일 달성 +${result.milestonePointsGranted}P'
+            : '';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '출석 완료! +${result.attendancePointsGranted}P$milestoneMessage',
+            ),
+          ),
+        );
+      }
+      final summary = await AppSession.instance.refreshSummary();
+      NotificationService.instance.syncFromSettings(
+        summary.notifications,
+        requestPermissionIfNeeded: true,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('출석 정보를 불러오지 못했어요: $error')),
+      );
     }
   }
 
   void selectTab(int index) {
     if (selectedIndex == index) return;
     setState(() => selectedIndex = index);
-    if (AppSession.instance.isLoggedIn && (index == 0 || index == 3)) {
+    if (AppSession.instance.isLoggedIn && index == 0) {
+      _recordAttendance();
+    } else if (AppSession.instance.isLoggedIn && index == 3) {
       AppSession.instance.refreshSummary().then((_) {}, onError: (_) {});
     }
   }

@@ -5,7 +5,15 @@ import {
   pointsFor,
   quitMilestonePointsFor,
 } from '../src/verification.js';
-import { milestonesUpTo, nextMilestone, grantWithCap, smokeFreeDays, kstDate } from '../src/points/policy.js';
+import {
+  attendanceMilestonePointsFor,
+  dailyExerciseGoalPointsFor,
+  milestonesUpTo,
+  nextMilestone,
+  grantWithCap,
+  smokeFreeDays,
+  kstDate,
+} from '../src/points/policy.js';
 
 test('검증된 AI 추천 운동은 하루 최대 50포인트까지 10포인트씩 지급한다', () => {
   assert.equal(pointsFor(), 10);
@@ -44,6 +52,16 @@ test('일일 한도 50: 5회까지 10점, 6회째 0점', () => {
   assert.deepEqual(got, [10, 10, 10, 10, 10, 0]);
 });
 test('한도 부분 지급 (정책 변경 대비)', () => assert.equal(grantWithCap(10, 45, 50), 5));
+test('연속 출석 10일마다 30포인트 마일스톤을 지급한다', () => {
+  assert.equal(attendanceMilestonePointsFor(9), 0);
+  assert.equal(attendanceMilestonePointsFor(10), 30);
+  assert.equal(attendanceMilestonePointsFor(20), 30);
+});
+test('하루 운동 5회 완료 시점에만 15포인트 보너스를 지급한다', () => {
+  assert.equal(dailyExerciseGoalPointsFor(4), 0);
+  assert.equal(dailyExerciseGoalPointsFor(5), 15);
+  assert.equal(dailyExerciseGoalPointsFor(6), 0);
+});
 test('KST 달력일 경계: UTC 14:59 → 같은 날, 15:00 → 다음 날', () => {
   assert.equal(kstDate('2026-10-01T14:59:59Z'), '2026-10-01');
   assert.equal(kstDate('2026-10-01T15:00:00Z'), '2026-10-02');

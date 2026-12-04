@@ -13,6 +13,27 @@ const invalidTokenCodes = new Set([
   'messaging/registration-token-not-registered',
 ]);
 
+export async function ensureExerciseGoalNotificationType() {
+  await pool.query(`
+    ALTER TABLE notification_outbox
+    DROP CONSTRAINT IF EXISTS notification_outbox_notification_type_check
+  `);
+  await pool.query(`
+    ALTER TABLE notification_outbox
+    ADD CONSTRAINT notification_outbox_notification_type_check
+    CHECK (notification_type IN ('INACTIVITY', 'QUIT_MILESTONE', 'DAILY_EXERCISE_GOAL'))
+  `);
+}
+
+export function buildDailyExerciseGoalNotification(date) {
+  return {
+    type: 'DAILY_EXERCISE_GOAL',
+    key: `exercise-five-${date}`,
+    title: '오늘 운동 5회 달성! 정말 대단해요 🎉',
+    body: '하루 동안 운동을 5회 완료했어요. 축하 포인트 15P를 드렸습니다!',
+  };
+}
+
 export function buildQuitMilestoneNotification(dayCount) {
   if (!Number.isInteger(dayCount) || dayCount <= 0 || dayCount % 10 !== 0) {
     throw new RangeError('Quit milestone must be a positive multiple of 10 days');

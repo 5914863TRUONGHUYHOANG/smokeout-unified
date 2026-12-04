@@ -13,7 +13,8 @@ CREATE INDEX idx_fcm_device_tokens_user_id ON fcm_device_tokens(user_id);
 CREATE TABLE notification_outbox (
     notification_id   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     user_id           BIGINT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-    notification_type VARCHAR(30) NOT NULL CHECK (notification_type IN ('INACTIVITY', 'QUIT_MILESTONE')),
+    notification_type VARCHAR(30) NOT NULL
+        CHECK (notification_type IN ('INACTIVITY', 'QUIT_MILESTONE', 'DAILY_EXERCISE_GOAL')),
     notification_key  VARCHAR(120) NOT NULL,
     title             VARCHAR(200) NOT NULL,
     body              TEXT NOT NULL,

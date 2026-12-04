@@ -34,8 +34,8 @@ flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:3000
 | Frontend 화면 | Backend API | 기능 |
 | --- | --- | --- |
 | **Login / Signup** (`login.dart`) | `POST /api/auth/login`, `POST /api/auth/signup` | 로그인, 신규 회원가입, `x-user-id` 세션 저장 |
-| **Home** (`home.dart`, `home_smoke_sataus.dart`) | `GET /api/me/summary`, `POST /api/points/claim-milestones`, `POST /api/smoke-logs` | 금연 일수, 피한 담배 개비 수, 절약 금액, 등급, 오늘의 걸음 수/칼로리 표시, 마일스톤 보상 수령, 흡연 기록 |
-| **운동추천 (Workout Reco)** (`exercise.dart`, `exercise_dialog.dart`, `exercise_detail.dart`) | `POST /api/recommendations`, `GET /api/exercises`, `POST /api/exercise-logs`, `POST /api/health/records` | 증상, 흡연 욕구 수준(0–10), 시간, 장소, 기구, 체력 및 건강 유의사항에 따른 AI 운동 추천; 우선 추천 운동 + 대체 운동 3개 표시; 운동 완료 기록 + 운동 후 흡연 욕구 기록 + 자동 인증 및 포인트 적립 |
+| **Home** (`home.dart`, `home_smoke_sataus.dart`) | `GET /api/me/summary`, `POST /api/attendance/check-in`, `POST /api/points/claim-milestones`, `POST /api/smoke-logs` | 홈 진입 시 일일 출석 +10P 및 연속 10일마다 +30P, 금연 일수·피한 담배 개비 수·절약 금액·등급·걸음 수/칼로리 표시, 금연 마일스톤 보상 수령, 흡연 기록 |
+| **운동추천 (Workout Reco)** (`exercise.dart`, `exercise_dialog.dart`, `exercise_detail.dart`) | `POST /api/recommendations`, `GET /api/exercises`, `POST /api/exercise-logs`, `POST /api/health/records` | 증상, 흡연 욕구 수준(0–10), 시간, 장소, 기구, 체력 및 건강 유의사항에 따른 AI 운동 추천; 운동 완료 자동 인증 및 포인트 적립; 하루 5회 검증 완료 시 +15P 및 FCM 축하 알림 |
 | **Ranking** (`ranking.dart`) | `GET /api/rankings?period=weekly|total`, `POST /api/points/claim-milestones` | 주간 / 전체 랭킹, Top 3 시상대, 내 위치 하이라이트, 포인트 보상 수령 |
 | **MY & Profile** (`my.dart`) | `GET /api/me/summary`, `PUT /api/profile` | 개인 통계, 닉네임, 이메일, 하루 흡연량, 담뱃값, 체력 수준 및 건강 유의사항 업데이트 (`운동추천` 안전 필터와 직접 연동) |
 | **Settings** (`setting.dart`) | `GET/PUT /api/settings/notifications`, `POST /api/points/claim-milestones` | 3가지 알림 스위치 동기화, 포인트 조회/수령, 프로필 수정 열기, 로그아웃 |

@@ -560,7 +560,11 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
       if (!mounted) return;
       final String pointMessage;
-      if (result.pointsGranted > 0) {
+      if (result.dailyGoalBonusGranted > 0) {
+        pointMessage = result.pointsGranted > 0
+            ? '하루 운동 5회 달성! 운동 포인트 +${result.pointsGranted}P와 추가 +${result.dailyGoalBonusGranted}P를 획득했어요!'
+            : '하루 운동 5회 달성! 추가 +${result.dailyGoalBonusGranted}P를 획득했어요!';
+      } else if (result.pointsGranted > 0) {
         pointMessage = '+${result.pointsGranted}P 포인트를 획득했어요!';
       } else if (result.pointsReason == 'DAILY_CAP_REACHED') {
         pointMessage = '오늘의 AI 추천 운동 포인트 한도(50P)에 도달했어요.';

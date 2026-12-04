@@ -238,6 +238,7 @@ class ExerciseCompletionResult {
   final String status;
   final String reason;
   final int pointsGranted;
+  final int dailyGoalBonusGranted;
   final String pointsReason;
 
   const ExerciseCompletionResult({
@@ -245,6 +246,7 @@ class ExerciseCompletionResult {
     required this.status,
     required this.reason,
     required this.pointsGranted,
+    required this.dailyGoalBonusGranted,
     required this.pointsReason,
   });
 }
@@ -259,6 +261,32 @@ class MilestoneClaimResult {
     required this.totalPointsGranted,
     required this.grantedDays,
   });
+}
+
+class AttendanceResult {
+  final bool checkedInToday;
+  final int streakDays;
+  final int attendancePointsGranted;
+  final int milestonePointsGranted;
+  final int totalPointsGranted;
+
+  const AttendanceResult({
+    required this.checkedInToday,
+    required this.streakDays,
+    required this.attendancePointsGranted,
+    required this.milestonePointsGranted,
+    required this.totalPointsGranted,
+  });
+
+  factory AttendanceResult.fromJson(Map<String, dynamic> json) {
+    return AttendanceResult(
+      checkedInToday: json['checkedInToday'] == true,
+      streakDays: _toInt(json['streakDays']),
+      attendancePointsGranted: _toInt(json['attendancePointsGranted']),
+      milestonePointsGranted: _toInt(json['milestonePointsGranted']),
+      totalPointsGranted: _toInt(json['totalPointsGranted']),
+    );
+  }
 }
 
 class PasswordResetRequestResult {
@@ -603,6 +631,16 @@ class AppSession extends ChangeNotifier {
     );
   }
 
+  Future<AttendanceResult> recordAttendance() async {
+    final json = await _postJson(
+      '/api/attendance/check-in',
+      headers: authHeaders,
+      payload: const {},
+      actionName: '출석 처리',
+    );
+    return AttendanceResult.fromJson(json);
+  }
+
   Future<void> recordSmokeLog({
     required int cigarettesSmoked,
     String? triggerCause,
@@ -658,6 +696,7 @@ class AppSession extends ChangeNotifier {
     Map<String, dynamic> pointsObj =
         Map<String, dynamic>.from(logJson['points'] ?? {});
     int pointsGranted = _toInt(pointsObj['granted']);
+    int dailyGoalBonusGranted = _toInt(logJson['dailyGoalBonusGranted']);
     String pointsReason = (pointsObj['reason'] ?? '').toString();
 
     // 2) 웨어러블 데이터가 없어 PENDING인 경우, 앱 내 수행 기록(MANUAL)을 등록해 자동 검증 실행
@@ -691,6 +730,7 @@ class AppSession extends ChangeNotifier {
           reason = (item['reason'] ?? reason).toString();
           final pts = Map<String, dynamic>.from(item['points'] ?? {});
           pointsGranted = _toInt(pts['granted']);
+          dailyGoalBonusGranted = _toInt(item['dailyGoalBonusGranted']);
           pointsReason = (pts['reason'] ?? '').toString();
           break;
         }
@@ -707,6 +747,7 @@ class AppSession extends ChangeNotifier {
       status: status,
       reason: reason,
       pointsGranted: pointsGranted,
+      dailyGoalBonusGranted: dailyGoalBonusGranted,
       pointsReason: pointsReason,
     );
   }

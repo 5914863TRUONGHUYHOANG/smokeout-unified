@@ -16,8 +16,16 @@ import { syncFitbit } from './fitbit.js';
 import { recommend } from './reco/service.js';
 import { SYMPTOMS } from './reco/ranking.js';
 //import { coachChat, coachHistory } from './coach/service.js'; 다음 학기 개발할 기능
-import { claimMilestones, pointSummary } from './points/service.js';
-import { startNotificationScheduler } from './notifications.js';
+import {
+  claimMilestones,
+  pointSummary,
+  recordAttendance,
+  ensureAttendanceTable,
+} from './points/service.js';
+import {
+  ensureExerciseGoalNotificationType,
+  startNotificationScheduler,
+} from './notifications.js';
 import {
   ensureUserSettingsTable,
   getUserSummary,
@@ -243,6 +251,9 @@ app.get('/api/coach/history', wrap(async (req, res) => {
 app.post('/api/points/claim-milestones', wrap(async (req, res) => {
   res.json(await claimMilestones(req.userId));
 }));
+app.post('/api/attendance/check-in', wrap(async (req, res) => {
+  res.json(await recordAttendance(req.userId));
+}));
 app.get('/api/points/summary', wrap(async (req, res) => {
   res.json(await pointSummary(req.userId));
 }));
@@ -334,7 +345,12 @@ app.use((error, _req, res, _next) => {
   });
 });
 
-Promise.all([ensureUserSettingsTable(), ensurePasswordResetTable()])
+Promise.all([
+  ensureUserSettingsTable(),
+  ensurePasswordResetTable(),
+  ensureAttendanceTable(),
+  ensureExerciseGoalNotificationType(),
+])
   .catch((err) => console.error('[DB init tables error]:', err))
   .finally(() => {
     app.listen(process.env.PORT ?? 3000, () => {

@@ -1,5 +1,24 @@
-import { tx } from '../db.js';
-import { POLICY, kstDate, smokeFreeDays, milestonesUpTo, nextMilestone, grantWithCap } from './policy.js';
+import { pool, tx } from '../db.js';
+import {
+  POLICY,
+  attendanceMilestonePointsFor,
+  kstDate,
+  smokeFreeDays,
+  milestonesUpTo,
+  nextMilestone,
+  grantWithCap,
+} from './policy.js';
+
+export async function ensureAttendanceTable() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS attendance_records (
+      user_id BIGINT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+      attendance_date DATE NOT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT now(),
+      PRIMARY KEY (user_id, attendance_date)
+    )
+  `);
+}
 
 /** 사용자 단위 직렬화 락. 동시 요청이 와도 일일 한도 검사가 경쟁 상태가 되지 않는다 */
 export async function lockUser(c, userId) {
@@ -38,6 +57,74 @@ export async function awardAiExercise(c, { userId, exerciseLogId, completedAt })
   if (grant === 0) return { granted: 0, reason: 'DAILY_CAP_REACHED' };
   const ok = await applyPoints(c, { userId, type, points: grant, refId: exerciseLogId, key: `AI_EX:${exerciseLogId}`, earnedOn });
   return { granted: ok ? grant : 0, reason: ok ? (grant < points ? 'PARTIAL_CAP' : 'OK') : 'DUPLICATE' };
+}
+
+/** 홈 진입 출석 처리: KST 날짜당 1회, 연속 10일마다 추가 보상 */
+export function recordAttendance(userId, now = new Date()) {
+  return tx(async (c) => {
+    await lockUser(c, userId);
+    const attendanceDate = kstDate(now);
+    const { rowCount } = await c.query(
+      `INSERT INTO attendance_records(user_id, attendance_date)
+       VALUES($1, $2::date)
+       ON CONFLICT (user_id, attendance_date) DO NOTHING`,
+      [userId, attendanceDate],
+    );
+    const checkedInToday = rowCount > 0;
+    const { rows: [streak] } = await c.query(
+      `WITH RECURSIVE attendance_streak(attendance_date, day_count) AS (
+         SELECT $2::date, 1
+         WHERE EXISTS (
+           SELECT 1 FROM attendance_records
+           WHERE user_id = $1 AND attendance_date = $2::date
+         )
+         UNION ALL
+         SELECT a.attendance_date, s.day_count + 1
+         FROM attendance_streak s
+         JOIN attendance_records a
+           ON a.user_id = $1 AND a.attendance_date = s.attendance_date - 1
+       )
+       SELECT COALESCE(MAX(day_count), 0)::int AS streak_days
+       FROM attendance_streak`,
+      [userId, attendanceDate],
+    );
+    const streakDays = streak.streak_days;
+
+    let attendancePointsGranted = 0;
+    let milestonePointsGranted = 0;
+    if (checkedInToday) {
+      const { type, points, milestoneType, milestone } = POLICY.attendance;
+      const dailyGranted = await applyPoints(c, {
+        userId,
+        type,
+        points,
+        key: `ATTENDANCE:${userId}:${attendanceDate}`,
+        earnedOn: attendanceDate,
+      });
+      if (dailyGranted) attendancePointsGranted = points;
+
+      const milestonePoints = attendanceMilestonePointsFor(streakDays);
+      if (milestonePoints > 0) {
+        const milestoneGranted = await applyPoints(c, {
+          userId,
+          type: milestoneType,
+          points: milestonePoints,
+          refId: streakDays,
+          key: `ATTENDANCE_MS:${userId}:${attendanceDate}`,
+          earnedOn: attendanceDate,
+        });
+        if (milestoneGranted) milestonePointsGranted = milestone.points;
+      }
+    }
+
+    return {
+      checkedInToday,
+      streakDays,
+      attendancePointsGranted,
+      milestonePointsGranted,
+      totalPointsGranted: attendancePointsGranted + milestonePointsGranted,
+    };
+  });
 }
 
 /** 연속 금연 구간의 시작 = max(금연 시작일, 마지막 흡연 기록) */

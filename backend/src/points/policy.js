@@ -1,6 +1,18 @@
 // 포인트 정책: 순수 함수만 둔다 (DB/시간 의존 없음 → 테스트 쉬움)
 export const POLICY = Object.freeze({
   aiExercise: { type: 'AI_EXERCISE', points: 10, dailyCap: 50 },
+  attendance: {
+    type: 'ATTENDANCE',
+    points: 10,
+    milestoneType: 'ATTENDANCE_MILESTONE',
+    milestone: { everyDays: 10, points: 30 },
+  },
+  dailyExerciseGoal: {
+    type: 'DAILY_EXERCISE_GOAL',
+    notificationType: 'DAILY_EXERCISE_GOAL',
+    exerciseCount: 5,
+    points: 15,
+  },
   milestone: {
     type: 'SMOKE_FREE_MILESTONE',
     first:  { day: 3, points: 30 },
@@ -47,4 +59,16 @@ export function nextMilestone(days) {
 /** 일일 한도 적용: 한도 초과분은 잘라서(부분 지급) 한도를 절대 넘지 않게 한다 */
 export function grantWithCap(base, alreadyToday, cap) {
   return Math.max(0, Math.min(base, cap - alreadyToday));
+}
+
+/** 연속 출석 10일마다 지급할 마일스톤 포인트 */
+export function attendanceMilestonePointsFor(consecutiveDays) {
+  const { everyDays, points } = POLICY.attendance.milestone;
+  return consecutiveDays > 0 && consecutiveDays % everyDays === 0 ? points : 0;
+}
+
+/** 하루 운동 목표를 달성한 시점에만 추가 포인트를 지급한다 */
+export function dailyExerciseGoalPointsFor(completedCount) {
+  const { exerciseCount, points } = POLICY.dailyExerciseGoal;
+  return completedCount === exerciseCount ? points : 0;
 }
