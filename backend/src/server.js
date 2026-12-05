@@ -22,6 +22,7 @@ import {
   recordAttendance,
   ensureAttendanceTable,
 } from './points/service.js';
+import { ensureWeeklyRankingTables } from './points/weeklyRanking.js';
 import {
   ensureExerciseGoalNotificationType,
   startNotificationScheduler,
@@ -349,6 +350,7 @@ Promise.all([
   ensureUserSettingsTable(),
   ensurePasswordResetTable(),
   ensureAttendanceTable(),
+  ensureWeeklyRankingTables(),
   ensureExerciseGoalNotificationType(),
 ])
   .catch((err) => console.error('[DB init tables error]:', err))

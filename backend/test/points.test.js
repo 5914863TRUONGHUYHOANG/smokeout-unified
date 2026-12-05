@@ -14,6 +14,10 @@ import {
   smokeFreeDays,
   kstDate,
 } from '../src/points/policy.js';
+import {
+  calculateWeeklyAwards,
+  weeklySettlementDate,
+} from '../src/points/weeklyRanking.js';
 
 test('검증된 AI 추천 운동은 하루 최대 50포인트까지 10포인트씩 지급한다', () => {
   assert.equal(pointsFor(), 10);
@@ -69,4 +73,31 @@ test('KST 달력일 경계: UTC 14:59 → 같은 날, 15:00 → 다음 날', () 
 test('금연 일수는 자정(KST) 기준', () => {
   assert.equal(smokeFreeDays('2026-09-29T23:00:00+09:00', '2026-10-02T00:10:00+09:00'), 3);
   assert.equal(smokeFreeDays('2026-09-29T00:00:00+09:00', '2026-10-01T23:59:00+09:00'), 2);
+});
+test('주간 랭킹은 일요일 22시(KST)에만 마감한다', () => {
+  assert.equal(weeklySettlementDate(new Date('2026-12-06T12:59:00Z')), null);
+  assert.equal(weeklySettlementDate(new Date('2026-12-06T13:00:00Z')), '2026-12-06');
+  assert.equal(weeklySettlementDate(new Date('2026-12-05T13:00:00Z')), null);
+});
+test('주간 보상은 공동 순위를 유지하고 1~3위에 100·70·50점을 지급한다', () => {
+  assert.deepEqual(calculateWeeklyAwards([
+    { user_id: 'a', weekly_points: 30 },
+    { user_id: 'b', weekly_points: 20 },
+    { user_id: 'c', weekly_points: 10 },
+  ]), [
+    { userId: 'a', rank: 1, points: 100 },
+    { userId: 'b', rank: 2, points: 70 },
+    { userId: 'c', rank: 3, points: 50 },
+  ]);
+  assert.deepEqual(calculateWeeklyAwards([
+    { user_id: 'a', weekly_points: 30 },
+    { user_id: 'b', weekly_points: 20 },
+    { user_id: 'c', weekly_points: 20 },
+    { user_id: 'd', weekly_points: 10 },
+    { user_id: 'e', weekly_points: 0 },
+  ]), [
+    { userId: 'a', rank: 1, points: 100 },
+    { userId: 'b', rank: 2, points: 70 },
+    { userId: 'c', rank: 2, points: 70 },
+  ]);
 });

@@ -3,6 +3,7 @@ import { getMessaging } from 'firebase-admin/messaging';
 import { pool } from './db.js';
 import { claimMilestones } from './points/service.js';
 import { kstDate } from './points/policy.js';
+import { settleWeeklyRanking } from './points/weeklyRanking.js';
 
 const schedulerIntervalMs = 60_000;
 const maxAttempts = 10;
@@ -233,6 +234,14 @@ export function startNotificationScheduler() {
       await runNotificationScheduler();
     } catch (error) {
       console.error('FCM notification scheduler failed:', error);
+    }
+    try {
+      const result = await settleWeeklyRanking();
+      if (result.settled) {
+        console.log(`Weekly ranking settled for ${result.weekEnding}`);
+      }
+    } catch (error) {
+      console.error('Weekly ranking settlement failed:', error);
     }
     const timer = setTimeout(run, schedulerIntervalMs);
     timer.unref();

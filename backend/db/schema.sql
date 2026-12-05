@@ -98,7 +98,8 @@ CREATE TABLE IF NOT EXISTS point_logs (
     user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     point_type VARCHAR(30) NOT NULL CHECK (point_type IN (
         'AI_EXERCISE', 'QUIT_MILESTONE', 'SMOKE_FREE_MILESTONE',
-        'ATTENDANCE', 'ATTENDANCE_MILESTONE', 'DAILY_EXERCISE_GOAL'
+        'ATTENDANCE', 'ATTENDANCE_MILESTONE', 'DAILY_EXERCISE_GOAL',
+        'WEEKLY_RANKING'
     )),
     points INT NOT NULL CHECK (points > 0),
     reference_key VARCHAR(120) NOT NULL,
@@ -108,6 +109,11 @@ CREATE TABLE IF NOT EXISTS point_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_point_logs_user_earned_on
     ON point_logs(user_id, earned_on, point_type);
+
+CREATE TABLE IF NOT EXISTS weekly_ranking_settlements (
+    week_ending DATE PRIMARY KEY,
+    completed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 
 -- Device tokens are keyed by token so one account can use multiple devices.
 CREATE TABLE IF NOT EXISTS fcm_device_tokens (
